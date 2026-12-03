@@ -1,6 +1,8 @@
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  ActiveIdState,
+  AppStore,
   ButtonProps,
   CatalogPhoto,
   CatalogState,
@@ -17,14 +19,14 @@ import type {
   SettingsContribution,
   SlotContribution,
   StackProps,
-  StoreApi,
   StylesheetContribution,
   TextInputProps,
-  ThemeStoreState,
+  TextProps,
   ThumbnailProps,
   ToggleProps,
+  UIKit,
   UIState,
-  UiKit,
+  UITokens,
 } from "../src/safelight";
 import { act } from "@testing-library/react";
 import { createFakeVariables, type FakeVariables } from "./fake-variables";
@@ -32,15 +34,23 @@ import { createFakeVariables, type FakeVariables } from "./fake-variables";
 export function photo(over: Partial<CatalogPhoto> & { id: string }): CatalogPhoto {
   return {
     filename: `${over.id}.NEF`,
+    relPath: `${over.id}.NEF`,
+    folder: "",
+    directoryHandle: null,
+    fileHandle: null,
     thumbnailBlob: null,
     thumbnailUrl: null,
     width: 6000,
     height: 4000,
+    fileSize: 0,
+    mimeType: "image/x-nikon-nef",
     rating: 0,
     colorLabel: "none",
     flag: "none",
+    rotation: 0,
     keywords: [],
     dateCreated: 0,
+    dateImported: 0,
     exif: {},
     ...over,
   };
@@ -68,16 +78,17 @@ const Toggle = ({ checked, onChange, label, ariaLabel }: ToggleProps) => (
     {label}
   </label>
 );
-const NumberInput = ({ value, onChange, "aria-label": ariaLabel }: NumberInputProps) => (
-  <input type="number" value={value} aria-label={ariaLabel} onChange={(e) => onChange(Number(e.target.value))} />
+const NumberInput = ({ value, onChange, title, "aria-label": ariaLabel }: NumberInputProps) => (
+  <input type="number" value={value} title={title} aria-label={ariaLabel} onChange={(e) => onChange(Number(e.target.value))} />
 );
-const TextInput = ({ value, onChange, placeholder, "aria-label": ariaLabel, autoFocus }: TextInputProps) => (
-  <input value={value} placeholder={placeholder} aria-label={ariaLabel} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
+const TextInput = ({ value, onChange, placeholder, title, "aria-label": ariaLabel, autoFocus }: TextInputProps) => (
+  <input value={value} placeholder={placeholder} title={title} aria-label={ariaLabel} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
 );
-const Field = ({ label, children }: FieldProps) => (
+const Field = ({ label, hint, children }: FieldProps) => (
   <div>
     {label != null && <span>{label}</span>}
     {children}
+    {hint != null && <p>{hint}</p>}
   </div>
 );
 const Section = ({ title, right, children }: SectionProps) => (
@@ -88,9 +99,18 @@ const Section = ({ title, right, children }: SectionProps) => (
   </section>
 );
 const Row = ({ children }: RowProps) => <div>{children}</div>;
-const Stack = ({ children }: StackProps) => <div>{children}</div>;
+const Stack = ({ children, style }: StackProps) => <div style={style}>{children}</div>;
+const Text = ({ tone = "primary", size = "sm", role, title, children }: TextProps) => (
+  <span data-kit="text" data-tone={tone} data-size={size} role={role} title={title}>
+    {children}
+  </span>
+);
 
-const ui: UiKit = {
+type FakeUi = Pick<UIKit, "Button" | "Toggle" | "NumberInput" | "TextInput" | "Field" | "Section" | "Row" | "Stack" | "Text"> & {
+  tokens: Partial<Record<keyof UITokens, string>>;
+};
+
+const ui: FakeUi = {
   Button,
   Toggle,
   NumberInput,
@@ -99,6 +119,7 @@ const ui: UiKit = {
   Section,
   Row,
   Stack,
+  Text,
   tokens: {
     surface0: "#525252",
     surface1: "#5e5e5e",
@@ -114,7 +135,7 @@ const ui: UiKit = {
   },
 };
 
-const Thumbnail = ({ photo: p, selected, active, onClick, onDoubleClick, onContextMenu, onDragStart }: ThumbnailProps) => (
+const Thumbnail = React.memo(({ photo: p, selected, active, onClick, onDoubleClick, onContextMenu, onDragStart }: ThumbnailProps) => (
   <div
     data-photo-id={p.id}
     data-selected={selected}
@@ -127,7 +148,7 @@ const Thumbnail = ({ photo: p, selected, active, onClick, onDoubleClick, onConte
   >
     {p.filename}
   </div>
-);
+));
 
 export interface Harness {
   api: SafelightAPI;
@@ -145,13 +166,39 @@ export interface Harness {
   requested: string[];
   relocated: CatalogPhoto[][];
   values: Map<string, unknown>;
-  // The slice's own StoreApi<T>, not zustand's: `typeof create<T>` resolves to
-  // zustand's curried overload here, whose ReturnType is a function, not a store.
-  catalog: StoreApi<CatalogState>;
-  theme: StoreApi<ThemeStoreState>;
+  catalog: AppStore<CatalogState>;
+  theme: AppStore<ActiveIdState>;
   contextMenus: string[];
   variables: FakeVariables;
 }
+
+type FakeCatalogState = Pick<
+  CatalogState,
+  "photos" | "selectedIds" | "activePhotoId" | "select" | "toggleSelect" | "selectRange" | "setActivePhoto" | "setRating" | "relocatePhotos"
+>;
+
+type FakeApi = Pick<
+  SafelightAPI,
+  | "version"
+  | "extensionId"
+  | "react"
+  | "registerModule"
+  | "registerPanel"
+  | "registerKeybinding"
+  | "registerGridFilter"
+  | "registerGridMenuItem"
+  | "registerSettings"
+  | "registerStylesheet"
+  | "registerSlot"
+  | "settings"
+  | "variables"
+> & {
+  ui: FakeUi;
+  components: Pick<SafelightAPI["components"], "Thumbnail">;
+  stores: Pick<SafelightAPI["stores"], "create" | "useCatalogStore" | "useUIStore" | "useThemeStore">;
+  navigation: Pick<SafelightAPI["navigation"], "goTo">;
+  catalog: Pick<SafelightAPI["catalog"], "useVisiblePhotos" | "usePhotoActions" | "useCullingShortcuts" | "requestThumbnail">;
+};
 
 export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeVariables; extensionId?: string } = {}): Harness {
   const variables = opts.variables ?? createFakeVariables();
@@ -175,7 +222,7 @@ export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeV
 
   // select, toggleSelect and selectRange follow core's catalogue store
   // (src/state/catalog-store.ts), minus its cross-window broadcasts.
-  const catalog = create<CatalogState>((set, get) => ({
+  const fakeCatalog = create<FakeCatalogState>((set, get) => ({
     photos: opts.photos ?? [],
     selectedIds: new Set<string>(),
     activePhotoId: null,
@@ -214,10 +261,11 @@ export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeV
       set((s) => ({ photos: s.photos.map((p) => byId.get(p.id) ?? p) }));
     },
   }));
-  const theme = create<ThemeStoreState>(() => ({ activeId: "core.neutral" }));
-  const uiStore = create<UIState>(() => ({ activeModule: "map", detached: new Set<string>() }));
+  const catalog = fakeCatalog as unknown as AppStore<CatalogState>;
+  const theme = create<ActiveIdState>(() => ({ activeId: "core.neutral" }));
+  const uiStore = create<Pick<UIState, "activeModule" | "detached">>(() => ({ activeModule: "map", detached: new Set<string>() }));
 
-  const api: SafelightAPI = {
+  const fake: FakeApi = {
     version: 1,
     extensionId: opts.extensionId ?? "gps-track",
     react: React,
@@ -245,7 +293,7 @@ export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeV
     },
     ui,
     components: { Thumbnail },
-    stores: { create, useCatalogStore: catalog, useUIStore: uiStore, useThemeStore: theme },
+    stores: { create, useCatalogStore: catalog, useUIStore: uiStore as unknown as AppStore<UIState>, useThemeStore: theme },
     navigation: { goTo: (m) => void h.navigations.push(m) },
     catalog: {
       useVisiblePhotos: (options) => {
@@ -267,11 +315,5 @@ export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeV
     },
     variables: variables.forExtension(opts.extensionId ?? "gps-track"),
   };
-  return {
-    ...h,
-    api,
-    variables,
-    catalog: catalog as unknown as StoreApi<CatalogState>,
-    theme: theme as unknown as StoreApi<ThemeStoreState>,
-  };
+  return { ...h, api: fake as unknown as SafelightAPI, variables, catalog, theme };
 }

@@ -21,15 +21,18 @@ function c(e, t) {
 function l(e) {
 	return { maxGapMinutes: c("maxGapMinutes", e("maxGapMinutes", i.maxGapMinutes)) };
 }
-function u() {
+function ee() {
 	let [n, r] = e.useState(() => l(t.settings.get));
 	return e.useEffect(() => t.settings.onChange(() => r(l(t.settings.get))), []), n;
 }
-function ee(e) {
+function te(e) {
+	t.settings.set("maxGapMinutes", c("maxGapMinutes", Math.round(e) || a[0]));
+}
+function u(e) {
 	let t = e(s, 0);
 	return typeof t == "number" && Number.isFinite(t) ? Math.round(t) : 0;
 }
-function te(e) {
+function ne(e) {
 	t.settings.set(s, Math.round(e));
 }
 //#endregion
@@ -72,7 +75,7 @@ function g(e, t) {
 	}
 	return n.sort((e, t) => e.t - t.t);
 }
-function ne(e) {
+function re(e) {
 	let t = new DOMParser().parseFromString(e, "application/xml"), n = t.documentElement;
 	if (!n || n.localName !== "gpx" || t.getElementsByTagNameNS(d, "parsererror").length > 0) return {
 		ok: !1,
@@ -184,7 +187,7 @@ function L() {
 	let e = t.variables.get(E)?.value;
 	A(e) && Object.hasOwn(e, "gps-track") && t.variables.update(E, ({ [O]: e, ...t }) => t);
 }
-function re(e, n) {
+function ie(e, n) {
 	t.variables.set("gps-track.state", {
 		track: e,
 		file: n
@@ -196,7 +199,7 @@ function re(e, n) {
 		}
 	}));
 }
-function ie() {
+function ae() {
 	t.variables.set("gps-track.state", y).ok && L();
 }
 function R() {
@@ -231,7 +234,7 @@ function H(e) {
 		alt: e.ele
 	};
 }
-function ae(e, t) {
+function U(e, t) {
 	let n = 0, r = e.length - 1;
 	for (; n < r;) {
 		let i = n + r + 1 >> 1;
@@ -239,7 +242,7 @@ function ae(e, t) {
 	}
 	return n;
 }
-function U(e, t, n) {
+function W(e, t, n) {
 	let r = Math.abs(t.t - n);
 	return !e || r < e.distance ? {
 		distance: r,
@@ -252,12 +255,12 @@ function oe(e, t, n) {
 		if (a.length === 0) continue;
 		let e = a[0], o = a[a.length - 1];
 		if (t >= e.t && t <= o.t) {
-			let e = ae(a, t), o = a[e];
+			let e = U(a, t), o = a[e];
 			if (o.t === t || e === a.length - 1) return { fix: H(o) };
 			let s = a[e + 1];
 			if (s.t - o.t <= n) return { fix: V(o, s, t) };
-			r = !0, i = U(U(i, o, t), s, t);
-		} else i = U(U(i, e, t), o, t);
+			r = !0, i = W(W(i, o, t), s, t);
+		} else i = W(W(i, e, t), o, t);
 	}
 	return i && i.distance <= n / 2 ? { fix: H(i.point) } : { reason: r ? "gap" : "outside-track" };
 }
@@ -293,7 +296,7 @@ function ce(e) {
 }
 //#endregion
 //#region src/geo.ts
-function W(e) {
+function le(e) {
 	let { gpsLatitude: t, gpsLongitude: n } = e.exif;
 	return t === void 0 || n === void 0 || !Number.isFinite(t) || !Number.isFinite(n) || t < -90 || t > 90 || n < -180 || n > 180 ? null : {
 		lon: n,
@@ -301,11 +304,11 @@ function W(e) {
 	};
 }
 function G(e) {
-	return W(e) !== null;
+	return le(e) !== null;
 }
 //#endregion
 //#region src/geotag.ts
-function le(e) {
+function K(e) {
 	let { gpsLatitude: t, gpsLongitude: n, gpsAltitude: r } = e.exif;
 	return t === void 0 || n === void 0 ? null : r === void 0 ? {
 		lat: t,
@@ -316,7 +319,7 @@ function le(e) {
 		alt: r
 	};
 }
-function K(e, t) {
+function q(e, t) {
 	let { gpsAltitude: n, ...r } = e.exif, i = {
 		...r,
 		gpsLatitude: t.lat,
@@ -343,25 +346,25 @@ async function pe(e, t, n) {
 		let t = r.get(e.id);
 		return t ? [{
 			before: t,
-			after: K(t, e.fix)
+			after: q(t, e.fix)
 		}] : [];
 	});
 	return i.length === 0 ? 0 : (await n.relocate(i.map((e) => e.after)), n.pushUndo({
 		label: t,
-		previous: new Map(i.map((e) => [e.before.id, le(e.before)]))
+		previous: new Map(i.map((e) => [e.before.id, K(e.before)]))
 	}), i.length);
 }
 async function me(e, t) {
 	let n = new Map(t.photos().map((e) => [e.id, e])), r = [];
 	for (let [t, i] of e.previous) {
 		let e = n.get(t);
-		e && r.push(i ? K(e, i) : ue(e));
+		e && r.push(i ? q(e, i) : ue(e));
 	}
 	r.length && await t.relocate(r);
 }
-var q = null;
-function he(e = J()) {
-	return q || (q = (async () => {
+var J = null;
+function he(e = Y()) {
+	return J || (J = (async () => {
 		let t = S().getState().popUndo();
 		if (t) try {
 			await me(t, e);
@@ -369,10 +372,10 @@ function he(e = J()) {
 			throw S().getState().pushUndo(t), e;
 		}
 	})().finally(() => {
-		q = null;
-	}), q);
+		J = null;
+	}), J);
 }
-function J() {
+function Y() {
 	let e = t.stores.useCatalogStore;
 	return {
 		photos: () => e.getState().photos,
@@ -403,140 +406,130 @@ function ve(e) {
 }
 //#endregion
 //#region src/TrackPanel.tsx
-var ye = "map.in-view", Y = (e, t, n) => `${e} ${e === 1 ? t : n}`, X = (e) => e instanceof Error ? e.message : String(e);
+var ye = "map.in-view", X = (e, t, n) => `${e} ${e === 1 ? t : n}`, Z = (e) => e instanceof Error ? e.message : String(e);
 function be(e, t) {
-	return e > 0 ? `Targets: ${Y(e, "selected photo", "selected photos")}` : `Targets: ${Y(t, "untagged photo", "untagged photos")} in view`;
+	return e > 0 ? `Targets: ${X(e, "selected photo", "selected photos")}` : `Targets: ${X(t, "untagged photo", "untagged photos")} in view`;
 }
-function Z(e) {
-	let t = [
+function xe(e, t = 0) {
+	let n = [
 		e.noTime > 0 ? `${e.noTime} no capture time` : null,
 		e.outside > 0 ? `${e.outside} outside the track` : null,
 		e.gap > 0 ? `${e.gap} across a gap` : null
-	].filter((e) => e !== null);
-	return `${e.matched} matched · ${e.unmatched} unmatched${t.length ? ` (${t.join(", ")})` : ""}`;
+	].filter((e) => e !== null), r = `${e.matched} matched · ${e.unmatched} unmatched${n.length ? ` (${n.join(", ")})` : ""}`;
+	return t > 0 ? `${r} · ${t} skipped (already located)` : r;
 }
-var xe = (e, t) => `${new Date(e).toLocaleString()} – ${new Date(t).toLocaleTimeString()}`;
-function Se({ readFile: r = (e) => e.text() }) {
-	let i = u(), { track: a, file: o } = C((e) => e.loaded), s = C((e) => e.undo), c = s[s.length - 1], l = t.stores.useCatalogStore, d = l((e) => e.photos), f = l((e) => e.selectedIds), p = t.catalog.useVisiblePhotos({ without: [ye] }), [m, h] = e.useState(() => ve(ee(t.settings.get))), [g, _] = e.useState(i.maxGapMinutes), [v, y] = e.useState(!1), [b, x] = e.useState(null), [S, w] = e.useState(!1), T = e.useRef(null), { Button: E, Toggle: D, NumberInput: O, TextInput: k, Field: A, Section: j, Stack: M, Row: N } = n, P = _e(m), F = e.useMemo(() => p.filter((e) => !G(e)), [p]), I = e.useMemo(() => d.filter((e) => f.has(e.id)), [d, f]), L = e.useMemo(() => {
-		let e = I.length > 0 ? I : F;
-		return v ? e : e.filter((e) => !G(e));
-	}, [
-		I,
-		F,
-		v
-	]), R = e.useMemo(() => a && P !== null ? se(L, a, {
-		offsetMs: P * 1e3,
-		maxGapMs: g * 6e4
+function Se(e, t) {
+	let n = new Date(e), r = new Date(t), i = n.toLocaleDateString() === r.toLocaleDateString();
+	return `${n.toLocaleString()} – ${i ? r.toLocaleTimeString() : r.toLocaleString()}`;
+}
+function Ce({ readFile: r = (e) => e.text() }) {
+	let i = ee(), { track: a, file: o } = C((e) => e.loaded), s = C((e) => e.undo), c = s[s.length - 1], l = t.stores.useCatalogStore, d = l((e) => e.photos), f = l((e) => e.selectedIds), p = t.catalog.useVisiblePhotos({ without: [ye] }), [m, h] = e.useState(() => ve(u(t.settings.get))), [g, _] = e.useState(!1), [v, y] = e.useState(null), [b, x] = e.useState(!1), S = e.useRef(null), { Button: w, Toggle: T, NumberInput: E, TextInput: D, Field: O, Section: k, Stack: A, Row: j, Text: M } = n, N = _e(m), P = e.useMemo(() => p.filter((e) => !G(e)), [p]), F = e.useMemo(() => d.filter((e) => f.has(e.id)), [d, f]), I = F.length > 0 ? F : P, L = e.useMemo(() => g ? I : I.filter((e) => !G(e)), [I, g]), R = I.length - L.length, z = i.maxGapMinutes, B = e.useMemo(() => a && N !== null ? se(L, a, {
+		offsetMs: N * 1e3,
+		maxGapMs: z * 6e4
 	}) : [], [
 		a,
 		L,
-		P,
-		g
-	]), z = e.useMemo(() => ce(R), [R]), B = async (e) => {
+		N,
+		z
+	]), V = e.useMemo(() => ce(B), [B]), H = async (e) => {
 		let t = e.target.files?.[0];
 		if (e.target.value = "", !t) return;
-		x(null);
+		y(null);
 		let n;
 		try {
-			n = ne(await r(t));
+			n = re(await r(t));
 		} catch {
-			x(`Could not read ${t.name}.`);
+			y(`Could not read ${t.name}.`);
 			return;
 		}
-		n.ok ? re(n.track, t.name) : x(n.reason === "invalid-xml" ? `${t.name} is not a GPX file.` : `No timed track points in ${t.name}.`);
-	}, V = async () => {
-		if (a && P !== null) {
-			w(!0), x(null);
+		n.ok ? ie(n.track, t.name) : y(n.reason === "invalid-xml" ? `${t.name} is not a GPX file.` : `No timed track points in ${t.name}.`);
+	}, U = async () => {
+		if (a && N !== null) {
+			x(!0), y(null);
 			try {
-				let e = R.flatMap((e) => e.fix ? [{
+				let e = B.flatMap((e) => e.fix ? [{
 					id: e.id,
 					fix: e.fix
-				}] : []), t = await pe(e, fe(e.length), J());
-				te(P), x(`Tagged ${Y(t, "photo", "photos")}.`);
+				}] : []), t = await pe(e, fe(e.length), Y());
+				ne(N), y(`Tagged ${X(t, "photo", "photos")}.`);
 			} catch (e) {
-				x(X(e));
+				y(Z(e));
 			} finally {
-				w(!1);
+				x(!1);
 			}
 		}
-	}, H = async () => {
-		w(!0), x(null);
+	}, W = async () => {
+		x(!0), y(null);
 		try {
 			await he();
 		} catch (e) {
-			x(X(e));
+			y(Z(e));
 		} finally {
-			w(!1);
+			x(!1);
 		}
 	};
-	return /* @__PURE__ */ e.createElement(M, {
+	return /* @__PURE__ */ e.createElement(A, {
 		gap: 10,
-		style: {
-			padding: 8,
-			fontSize: 11
-		}
-	}, /* @__PURE__ */ e.createElement(j, {
-		title: "GPS track",
-		right: /* @__PURE__ */ e.createElement(E, {
+		style: { padding: 8 }
+	}, /* @__PURE__ */ e.createElement(k, {
+		title: "Track file",
+		right: /* @__PURE__ */ e.createElement(w, {
 			size: "sm",
-			onClick: () => T.current?.click()
+			title: "Import a .gpx file recorded while you shot",
+			onClick: () => S.current?.click()
 		}, "Import track…")
 	}, /* @__PURE__ */ e.createElement("input", {
-		ref: T,
+		ref: S,
 		type: "file",
 		accept: ".gpx,application/gpx+xml",
 		"aria-label": "Import track",
 		style: { display: "none" },
-		onChange: (e) => void B(e)
-	}), a ? /* @__PURE__ */ e.createElement(M, { gap: 6 }, /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textSecondary } }, a.name ?? o, " · ", Y(a.pointCount, "point", "points"), " · ", xe(a.start, a.end)), /* @__PURE__ */ e.createElement(N, { gap: 6 }, /* @__PURE__ */ e.createElement(E, {
+		onChange: (e) => void H(e)
+	}), a ? /* @__PURE__ */ e.createElement(A, { gap: 6 }, /* @__PURE__ */ e.createElement(M, { tone: "secondary" }, a.name ?? o, " · ", X(a.pointCount, "point", "points"), " · ", Se(a.start, a.end)), /* @__PURE__ */ e.createElement(j, { gap: 6 }, /* @__PURE__ */ e.createElement(w, {
 		size: "sm",
 		variant: "ghost",
 		onClick: () => {
-			ie(), x(null);
+			ae(), y(null);
 		}
-	}, "Clear"))) : /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textMuted } }, "No track loaded. Import a .gpx file recorded while you shot.")), /* @__PURE__ */ e.createElement(j, { title: "Match by time" }, /* @__PURE__ */ e.createElement(A, {
-		label: "Camera clock offset",
-		hint: "Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00."
-	}, /* @__PURE__ */ e.createElement(k, {
+	}, "Clear"))) : /* @__PURE__ */ e.createElement(M, { tone: "muted" }, "No track loaded.")), /* @__PURE__ */ e.createElement(k, { title: "Match by time" }, /* @__PURE__ */ e.createElement(O, { label: "Camera clock offset" }, /* @__PURE__ */ e.createElement(D, {
 		value: m,
 		onChange: h,
 		placeholder: "±h:mm:ss",
+		title: "Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00.",
 		"aria-label": "Camera clock offset"
-	}), P === null && /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textSecondary } }, "Offset must be ±h:mm:ss.")), /* @__PURE__ */ e.createElement(A, {
-		label: "Gap limit (minutes)",
-		hint: "Photos are not placed between two track points further apart than this."
-	}, /* @__PURE__ */ e.createElement(O, {
-		value: g,
+	}), N === null && /* @__PURE__ */ e.createElement(M, { tone: "secondary" }, "Offset must be ±h:mm:ss.")), /* @__PURE__ */ e.createElement(O, { label: "Gap limit (minutes)" }, /* @__PURE__ */ e.createElement(E, {
+		value: z,
 		min: 1,
 		max: 120,
 		step: 1,
-		onChange: (e) => _(Math.min(120, Math.max(1, Math.round(e) || 1))),
+		onChange: te,
+		title: "Photos are not placed between two track points further apart than this.",
 		"aria-label": "Gap limit"
-	})), /* @__PURE__ */ e.createElement(D, {
-		checked: v,
-		onChange: y,
+	})), /* @__PURE__ */ e.createElement(T, {
+		checked: g,
+		onChange: _,
 		label: "Overwrite existing locations",
 		ariaLabel: "Overwrite existing locations"
-	}), /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textSecondary } }, be(I.length, F.length)), a && P !== null && /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textSecondary } }, Z(z)), /* @__PURE__ */ e.createElement(N, { gap: 6 }, /* @__PURE__ */ e.createElement(E, {
+	}), /* @__PURE__ */ e.createElement(M, { tone: "secondary" }, be(F.length, P.length)), a && N !== null && /* @__PURE__ */ e.createElement(M, { tone: "secondary" }, xe(V, R)), /* @__PURE__ */ e.createElement(j, { gap: 6 }, /* @__PURE__ */ e.createElement(w, {
 		size: "sm",
 		variant: "primary",
-		disabled: !a || P === null || z.matched === 0 || S,
-		onClick: () => void V()
-	}, "Apply"), c && /* @__PURE__ */ e.createElement(E, {
+		disabled: !a || N === null || V.matched === 0 || b,
+		onClick: () => void U()
+	}, "Apply"), c && /* @__PURE__ */ e.createElement(w, {
 		size: "sm",
-		disabled: S,
+		disabled: b,
 		title: "Restore the locations these photos had before",
-		onClick: () => void H()
-	}, c.label)), b && /* @__PURE__ */ e.createElement("span", { style: { color: n.tokens.textSecondary } }, b)));
+		onClick: () => void W()
+	}, c.label)), v && /* @__PURE__ */ e.createElement(M, { tone: "secondary" }, v)));
 }
 //#endregion
 //#region src/index.tsx
 var Q = "gps-track.panel", $ = "GPS Track";
-function Ce(e) {
+function we(e) {
 	r(e), x(), I(), e.registerPanel({
 		id: Q,
 		title: "GPS Track",
-		component: Se,
+		component: Ce,
 		defaultDock: {
 			module: "library",
 			direction: "right",
@@ -557,12 +550,12 @@ function Ce(e) {
 		fields: [...o]
 	});
 }
-function we() {
+function Te() {
 	try {
 		R();
 	} catch {}
 }
 //#endregion
-export { Q as PANEL_ID, $ as SETTINGS_TITLE, Ce as activate, we as deactivate };
+export { Q as PANEL_ID, $ as SETTINGS_TITLE, we as activate, Te as deactivate };
 
 //# sourceMappingURL=index.js.map

@@ -87,7 +87,6 @@ export function undoLast(deps: GeotagDeps = catalogDeps()): Promise<void> {
   return undoing;
 }
 
-/** The live catalogue as GeotagDeps. */
 export function catalogDeps(): GeotagDeps {
   const catalog = api.stores.useCatalogStore;
   return {

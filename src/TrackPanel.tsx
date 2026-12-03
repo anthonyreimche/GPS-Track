@@ -11,7 +11,7 @@ import { hasLocation } from "./geo";
 import { applyPlacements, catalogDeps, trackLabel, undoLast } from "./geotag";
 import { parseGpx, type GpxParse } from "./gpx";
 import { formatOffset, parseOffset } from "./offset";
-import { readSavedOffset, usePrefs, writeSavedOffset } from "./prefs";
+import { readSavedOffset, usePrefs, writeMaxGap, writeSavedOffset } from "./prefs";
 import { React, api, ui } from "./rt";
 import { clearTrack, loadTrack } from "./state";
 import { useTrackStore } from "./store";
@@ -35,16 +35,24 @@ export function targetsText(selectedCount: number, untaggedCount: number): strin
     : `Targets: ${plural(untaggedCount, "untagged photo", "untagged photos")} in view`;
 }
 
-export function previewText(s: Summary): string {
+/** `skipped`: selected photos left out because they already have a location
+ *  and Overwrite is off. */
+export function previewText(s: Summary, skipped = 0): string {
   const reasons = [
     s.noTime > 0 ? `${s.noTime} no capture time` : null,
     s.outside > 0 ? `${s.outside} outside the track` : null,
     s.gap > 0 ? `${s.gap} across a gap` : null,
   ].filter((r): r is string => r !== null);
-  return `${s.matched} matched · ${s.unmatched} unmatched${reasons.length ? ` (${reasons.join(", ")})` : ""}`;
+  const base = `${s.matched} matched · ${s.unmatched} unmatched${reasons.length ? ` (${reasons.join(", ")})` : ""}`;
+  return skipped > 0 ? `${base} · ${skipped} skipped (already located)` : base;
 }
 
-const span = (start: number, end: number) => `${new Date(start).toLocaleString()} – ${new Date(end).toLocaleTimeString()}`;
+export function trackSpan(start: number, end: number): string {
+  const a = new Date(start);
+  const b = new Date(end);
+  const sameDay = a.toLocaleDateString() === b.toLocaleDateString();
+  return `${a.toLocaleString()} – ${sameDay ? b.toLocaleTimeString() : b.toLocaleString()}`;
+}
 
 export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
   const prefs = usePrefs();
@@ -56,20 +64,19 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
   const selectedIds = catalog((s) => s.selectedIds);
   const visible = api.catalog.useVisiblePhotos({ without: [MAP_IN_VIEW_FILTER] });
   const [offsetText, setOffsetText] = React.useState(() => formatOffset(readSavedOffset(api.settings.get)));
-  const [maxGap, setMaxGap] = React.useState(prefs.maxGapMinutes);
   const [overwrite, setOverwrite] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
-  const { Button, Toggle, NumberInput, TextInput, Field, Section, Stack, Row } = ui;
+  const { Button, Toggle, NumberInput, TextInput, Field, Section, Stack, Row, Text } = ui;
 
   const offsetSeconds = parseOffset(offsetText);
   const untagged = React.useMemo(() => visible.filter((p) => !hasLocation(p)), [visible]);
   const selected = React.useMemo(() => photos.filter((p) => selectedIds.has(p.id)), [photos, selectedIds]);
-  const targets = React.useMemo(() => {
-    const base = selected.length > 0 ? selected : untagged;
-    return overwrite ? base : base.filter((p) => !hasLocation(p));
-  }, [selected, untagged, overwrite]);
+  const base = selected.length > 0 ? selected : untagged;
+  const targets = React.useMemo(() => (overwrite ? base : base.filter((p) => !hasLocation(p))), [base, overwrite]);
+  const skipped = base.length - targets.length;
+  const maxGap = prefs.maxGapMinutes;
   const matches = React.useMemo(
     () => (track && offsetSeconds !== null ? correlate(targets, track, { offsetMs: offsetSeconds * 1000, maxGapMs: maxGap * 60_000 }) : []),
     [track, targets, offsetSeconds, maxGap],
@@ -124,11 +131,11 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
   };
 
   return (
-    <Stack gap={10} style={{ padding: 8, fontSize: 11 }}>
+    <Stack gap={10} style={{ padding: 8 }}>
       <Section
-        title="GPS track"
+        title="Track file"
         right={
-          <Button size="sm" onClick={() => fileRef.current?.click()}>
+          <Button size="sm" title="Import a .gpx file recorded while you shot" onClick={() => fileRef.current?.click()}>
             Import track…
           </Button>
         }
@@ -143,9 +150,9 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
         />
         {track ? (
           <Stack gap={6}>
-            <span style={{ color: ui.tokens.textSecondary }}>
-              {track.name ?? trackFile} · {plural(track.pointCount, "point", "points")} · {span(track.start, track.end)}
-            </span>
+            <Text tone="secondary">
+              {track.name ?? trackFile} · {plural(track.pointCount, "point", "points")} · {trackSpan(track.start, track.end)}
+            </Text>
             <Row gap={6}>
               <Button
                 size="sm"
@@ -160,24 +167,35 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
             </Row>
           </Stack>
         ) : (
-          <span style={{ color: ui.tokens.textMuted }}>No track loaded. Import a .gpx file recorded while you shot.</span>
+          <Text tone="muted">No track loaded.</Text>
         )}
       </Section>
 
       <Section title="Match by time">
-        <Field
-          label="Camera clock offset"
-          hint="Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00."
-        >
-          <TextInput value={offsetText} onChange={setOffsetText} placeholder="±h:mm:ss" aria-label="Camera clock offset" />
-          {offsetSeconds === null && <span style={{ color: ui.tokens.textSecondary }}>Offset must be ±h:mm:ss.</span>}
+        <Field label="Camera clock offset">
+          <TextInput
+            value={offsetText}
+            onChange={setOffsetText}
+            placeholder="±h:mm:ss"
+            title="Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00."
+            aria-label="Camera clock offset"
+          />
+          {offsetSeconds === null && <Text tone="secondary">Offset must be ±h:mm:ss.</Text>}
         </Field>
-        <Field label="Gap limit (minutes)" hint="Photos are not placed between two track points further apart than this.">
-          <NumberInput value={maxGap} min={1} max={120} step={1} onChange={(v) => setMaxGap(Math.min(120, Math.max(1, Math.round(v) || 1)))} aria-label="Gap limit" />
+        <Field label="Gap limit (minutes)">
+          <NumberInput
+            value={maxGap}
+            min={1}
+            max={120}
+            step={1}
+            onChange={writeMaxGap}
+            title="Photos are not placed between two track points further apart than this."
+            aria-label="Gap limit"
+          />
         </Field>
         <Toggle checked={overwrite} onChange={setOverwrite} label="Overwrite existing locations" ariaLabel="Overwrite existing locations" />
-        <span style={{ color: ui.tokens.textSecondary }}>{targetsText(selected.length, untagged.length)}</span>
-        {track && offsetSeconds !== null && <span style={{ color: ui.tokens.textSecondary }}>{previewText(summary)}</span>}
+        <Text tone="secondary">{targetsText(selected.length, untagged.length)}</Text>
+        {track && offsetSeconds !== null && <Text tone="secondary">{previewText(summary, skipped)}</Text>}
         <Row gap={6}>
           <Button size="sm" variant="primary" disabled={!track || offsetSeconds === null || summary.matched === 0 || busy} onClick={() => void apply()}>
             Apply
@@ -188,7 +206,7 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
             </Button>
           )}
         </Row>
-        {message && <span style={{ color: ui.tokens.textSecondary }}>{message}</span>}
+        {message && <Text tone="secondary">{message}</Text>}
       </Section>
     </Stack>
   );

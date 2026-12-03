@@ -48,6 +48,12 @@ export function usePrefs(): Prefs {
   return prefs;
 }
 
+/** The panel's gap field edits the preference itself, so the panel and the
+ *  Preferences dialog never hold two different limits. */
+export function writeMaxGap(minutes: number): void {
+  api.settings.set("maxGapMinutes", validate("maxGapMinutes", Math.round(minutes) || GAP_RANGE[0]));
+}
+
 export function readSavedOffset(get: Getter): number {
   const v = get<unknown>(OFFSET_KEY, 0);
   return typeof v === "number" && Number.isFinite(v) ? Math.round(v) : 0;

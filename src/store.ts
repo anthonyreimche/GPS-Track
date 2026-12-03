@@ -5,7 +5,7 @@
 import type { GpsFix } from "./geo";
 import type { Track } from "./gpx";
 import { api } from "./rt";
-import type { StoreApi } from "./safelight";
+import type { AppStore } from "./safelight";
 
 export interface UndoEntry {
   /** Button label, e.g. "Undo tagging 3 photos from the track". */
@@ -31,7 +31,7 @@ export interface GpsTrackState {
   popUndo(): UndoEntry | undefined;
 }
 
-let bound: StoreApi<GpsTrackState> | null = null;
+let bound: AppStore<GpsTrackState> | null = null;
 
 export function initStore(): void {
   bound = api.stores.create<GpsTrackState>((set, get) => ({
@@ -48,12 +48,11 @@ export function initStore(): void {
   }));
 }
 
-export function store(): StoreApi<GpsTrackState> {
+export function store(): AppStore<GpsTrackState> {
   if (bound === null) throw new Error("[gps-track] store() called before activate()");
   return bound;
 }
 
-/** React hook over the session store. */
 export function useTrackStore<U>(selector: (s: GpsTrackState) => U): U {
   return store()(selector);
 }
