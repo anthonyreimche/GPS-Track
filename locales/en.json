@@ -1,0 +1,22 @@
+{
+  "Targets: {count} selected photos": {
+    "one": "Targets: {count} selected photo",
+    "other": "Targets: {count} selected photos"
+  },
+  "Targets: {count} untagged photos in view": {
+    "one": "Targets: {count} untagged photo in view",
+    "other": "Targets: {count} untagged photos in view"
+  },
+  "Tagged {count} photos.": {
+    "one": "Tagged {count} photo.",
+    "other": "Tagged {count} photos."
+  },
+  "{name} · {count} points · {span}": {
+    "one": "{name} · {count} point · {span}",
+    "other": "{name} · {count} points · {span}"
+  },
+  "Undo tagging {count} photos from the track": {
+    "one": "Undo tagging {count} photo from the track",
+    "other": "Undo tagging {count} photos from the track"
+  }
+}

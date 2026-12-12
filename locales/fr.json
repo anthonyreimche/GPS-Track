@@ -1,0 +1,50 @@
+{
+  "GPS Track": "Trace GPS",
+  "Track gap limit (minutes)": "Écart maximal de la trace (minutes)",
+  "Photos are not placed between two track points further apart than this.": "Les photos ne sont pas placées entre deux points de la trace plus éloignés que cela.",
+  "Track file": "Fichier de trace",
+  "Import a .gpx file recorded while you shot": "Importer un fichier .gpx enregistré pendant la prise de vue",
+  "Import track…": "Importer une trace…",
+  "Import track": "Importer une trace",
+  "{name} · {count} points · {span}": {
+    "one": "{name} · {count} point · {span}",
+    "other": "{name} · {count} points · {span}"
+  },
+  "Clear": "Effacer",
+  "No track loaded.": "Aucune trace chargée.",
+  "Match by time": "Correspondance par l'heure",
+  "Camera clock offset": "Décalage de l'horloge de l'appareil",
+  "Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00.": "Ajouté à l'heure de prise de vue de chaque photo : l'erreur de l'horloge de l'appareil, plus le décalage horaire si l'appareil était réglé sur un autre fuseau que cet ordinateur. Un appareil qui retarde de 5 minutes demande +0:05:00.",
+  "Offset must be ±h:mm:ss.": "Le décalage doit être au format ±h:mm:ss.",
+  "Gap limit (minutes)": "Écart maximal (minutes)",
+  "Gap limit": "Écart maximal",
+  "Overwrite existing locations": "Remplacer les positions existantes",
+  "Targets: {count} selected photos": {
+    "one": "Cibles : {count} photo sélectionnée",
+    "other": "Cibles : {count} photos sélectionnées"
+  },
+  "Targets: {count} untagged photos in view": {
+    "one": "Cibles : {count} photo sans position dans la vue",
+    "other": "Cibles : {count} photos sans position dans la vue"
+  },
+  "{matched} matched · {unmatched} unmatched": "Associées : {matched} · Non associées : {unmatched}",
+  "{matched} matched · {unmatched} unmatched ({reasons})": "Associées : {matched} · Non associées : {unmatched} ({reasons})",
+  "{count} no capture time": "sans heure de prise de vue : {count}",
+  "{count} outside the track": "hors de la trace : {count}",
+  "{count} across a gap": "dans un écart : {count}",
+  "{list}, {item}": "{list}, {item}",
+  "{summary} · {count} skipped (already located)": "{summary} · ignorées : {count} (déjà localisées)",
+  "Apply": "Appliquer",
+  "Restore the locations these photos had before": "Rétablir les positions que ces photos avaient avant",
+  "Undo tagging {count} photos from the track": {
+    "one": "Annuler la géolocalisation de {count} photo depuis la trace",
+    "other": "Annuler la géolocalisation de {count} photos depuis la trace"
+  },
+  "Tagged {count} photos.": {
+    "one": "{count} photo géolocalisée.",
+    "other": "{count} photos géolocalisées."
+  },
+  "Could not read {name}.": "Impossible de lire {name}.",
+  "{name} is not a GPX file.": "{name} n'est pas un fichier GPX.",
+  "No timed track points in {name}.": "Aucun point de trace horodaté dans {name}."
+}

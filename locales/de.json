@@ -1,0 +1,50 @@
+{
+  "GPS Track": "GPS-Track",
+  "Track gap limit (minutes)": "Lückengrenze des Tracks (Minuten)",
+  "Photos are not placed between two track points further apart than this.": "Fotos werden nicht zwischen zwei Trackpunkten platziert, die weiter auseinanderliegen als dieser Wert.",
+  "Track file": "Track-Datei",
+  "Import a .gpx file recorded while you shot": "Eine während der Aufnahme aufgezeichnete .gpx-Datei importieren",
+  "Import track…": "Track importieren…",
+  "Import track": "Track importieren",
+  "{name} · {count} points · {span}": {
+    "one": "{name} · {count} Punkt · {span}",
+    "other": "{name} · {count} Punkte · {span}"
+  },
+  "Clear": "Entfernen",
+  "No track loaded.": "Kein Track geladen.",
+  "Match by time": "Nach Zeit zuordnen",
+  "Camera clock offset": "Abweichung der Kamerauhr",
+  "Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00.": "Wird zur Aufnahmezeit jedes Fotos addiert: der Fehler der Kamerauhr plus der Zeitzonenunterschied, falls die Kamera auf eine andere Zone als dieser Computer eingestellt war. Eine Kamera, die 5 Minuten nachgeht, braucht +0:05:00.",
+  "Offset must be ±h:mm:ss.": "Die Abweichung muss ±h:mm:ss lauten.",
+  "Gap limit (minutes)": "Lückengrenze (Minuten)",
+  "Gap limit": "Lückengrenze",
+  "Overwrite existing locations": "Vorhandene Orte überschreiben",
+  "Targets: {count} selected photos": {
+    "one": "Ziele: {count} ausgewähltes Foto",
+    "other": "Ziele: {count} ausgewählte Fotos"
+  },
+  "Targets: {count} untagged photos in view": {
+    "one": "Ziele: {count} Foto ohne Ort in der Ansicht",
+    "other": "Ziele: {count} Fotos ohne Ort in der Ansicht"
+  },
+  "{matched} matched · {unmatched} unmatched": "Zugeordnet: {matched} · Nicht zugeordnet: {unmatched}",
+  "{matched} matched · {unmatched} unmatched ({reasons})": "Zugeordnet: {matched} · Nicht zugeordnet: {unmatched} ({reasons})",
+  "{count} no capture time": "ohne Aufnahmezeit: {count}",
+  "{count} outside the track": "außerhalb des Tracks: {count}",
+  "{count} across a gap": "in einer Lücke: {count}",
+  "{list}, {item}": "{list}, {item}",
+  "{summary} · {count} skipped (already located)": "{summary} · übersprungen: {count} (bereits verortet)",
+  "Apply": "Anwenden",
+  "Restore the locations these photos had before": "Die vorherigen Orte dieser Fotos wiederherstellen",
+  "Undo tagging {count} photos from the track": {
+    "one": "Verortung von {count} Foto aus dem Track rückgängig machen",
+    "other": "Verortung von {count} Fotos aus dem Track rückgängig machen"
+  },
+  "Tagged {count} photos.": {
+    "one": "{count} Foto verortet.",
+    "other": "{count} Fotos verortet."
+  },
+  "Could not read {name}.": "{name} konnte nicht gelesen werden.",
+  "{name} is not a GPX file.": "{name} ist keine GPX-Datei.",
+  "No timed track points in {name}.": "Keine Trackpunkte mit Zeitangabe in {name}."
+}

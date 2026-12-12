@@ -1,13 +1,16 @@
 {
   "id": "gps-track",
   "name": "GPS Track",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Geotag photos from a GPX track: import the file, set the camera clock offset, preview the matches by capture time, and apply. Works in Library on its own; with Map installed, the track is drawn on the map.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "MIT",
   "keywords": ["gps", "gpx", "geotag", "track", "location"],
-  "minAppVersion": "3.2.9",
+  "minAppVersion": "3.2.11",
   "repository": "anthonyreimche/GPS-Track",
-  "worksWith": ["anthonyreimche/Map"]
+  "worksWith": ["anthonyreimche/Map"],
+  "languages": {
+    "available": ["en", "fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

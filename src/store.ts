@@ -8,7 +8,8 @@ import { api } from "./rt";
 import type { AppStore } from "./safelight";
 
 export interface UndoEntry {
-  /** Button label, e.g. "Undo tagging 3 photos from the track". */
+  /** What the Apply did, in English, e.g. "Undo tagging 3 photos from the
+   *  track"; its button reads it in the language in use. */
   label: string;
   /** Each photo's fix before the change; null = it had none. */
   previous: Map<string, GpsFix | null>;

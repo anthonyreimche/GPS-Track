@@ -1,0 +1,45 @@
+{
+  "GPS Track": "GPS 轨迹",
+  "Track gap limit (minutes)": "轨迹间隔上限（分钟）",
+  "Photos are not placed between two track points further apart than this.": "两个轨迹点相隔超过此值时，不会在其间放置照片。",
+  "Track file": "轨迹文件",
+  "Import a .gpx file recorded while you shot": "导入拍摄时记录的 .gpx 文件",
+  "Import track…": "导入轨迹…",
+  "Import track": "导入轨迹",
+  "{name} · {count} points · {span}": {
+    "other": "{name} · {count} 个点 · {span}"
+  },
+  "Clear": "清除",
+  "No track loaded.": "未加载轨迹。",
+  "Match by time": "按时间匹配",
+  "Camera clock offset": "相机时钟偏移",
+  "Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00.": "加到每张照片的拍摄时间上：相机时钟的误差，若相机设置的时区与这台电脑不同，再加上时区差。相机慢 5 分钟则需 +0:05:00。",
+  "Offset must be ±h:mm:ss.": "偏移必须为 ±h:mm:ss 格式。",
+  "Gap limit (minutes)": "间隔上限（分钟）",
+  "Gap limit": "间隔上限",
+  "Overwrite existing locations": "覆盖现有位置",
+  "Targets: {count} selected photos": {
+    "other": "目标：{count} 张所选照片"
+  },
+  "Targets: {count} untagged photos in view": {
+    "other": "目标：视图中 {count} 张无位置的照片"
+  },
+  "{matched} matched · {unmatched} unmatched": "已匹配 {matched} · 未匹配 {unmatched}",
+  "{matched} matched · {unmatched} unmatched ({reasons})": "已匹配 {matched} · 未匹配 {unmatched}（{reasons}）",
+  "{count} no capture time": "无拍摄时间 {count}",
+  "{count} outside the track": "在轨迹外 {count}",
+  "{count} across a gap": "跨越间隔 {count}",
+  "{list}, {item}": "{list}、{item}",
+  "{summary} · {count} skipped (already located)": "{summary} · 已跳过 {count}（已有位置）",
+  "Apply": "应用",
+  "Restore the locations these photos had before": "恢复这些照片之前的位置",
+  "Undo tagging {count} photos from the track": {
+    "other": "撤销根据轨迹为 {count} 张照片添加的位置"
+  },
+  "Tagged {count} photos.": {
+    "other": "已为 {count} 张照片添加位置。"
+  },
+  "Could not read {name}.": "无法读取 {name}。",
+  "{name} is not a GPX file.": "{name} 不是 GPX 文件。",
+  "No timed track points in {name}.": "{name} 中没有带时间的轨迹点。"
+}

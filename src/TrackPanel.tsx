@@ -13,6 +13,7 @@ import { parseGpx, type GpxParse } from "./gpx";
 import { formatOffset, parseOffset } from "./offset";
 import { readSavedOffset, usePrefs, writeMaxGap, writeSavedOffset } from "./prefs";
 import { React, api, ui } from "./rt";
+import type { SafelightAPI } from "./safelight";
 import { clearTrack, loadTrack } from "./state";
 import { useTrackStore } from "./store";
 
@@ -26,25 +27,33 @@ export interface TrackPanelProps {
   readFile?: (file: File) => Promise<string>;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+type Translate = SafelightAPI["i18n"]["t"];
+
+/** The text in the language in use, for callers outside a render. */
+const translate: Translate = (key, values) => api.i18n.t(key, values);
+
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export function targetsText(selectedCount: number, untaggedCount: number): string {
+export function targetsText(selectedCount: number, untaggedCount: number, t: Translate = translate): string {
   return selectedCount > 0
-    ? `Targets: ${plural(selectedCount, "selected photo", "selected photos")}`
-    : `Targets: ${plural(untaggedCount, "untagged photo", "untagged photos")} in view`;
+    ? t("Targets: {count} selected photos", { count: selectedCount })
+    : t("Targets: {count} untagged photos in view", { count: untaggedCount });
 }
 
 /** `skipped`: selected photos left out because they already have a location
  *  and Overwrite is off. */
-export function previewText(s: Summary, skipped = 0): string {
+export function previewText(s: Summary, skipped = 0, t: Translate = translate): string {
   const reasons = [
-    s.noTime > 0 ? `${s.noTime} no capture time` : null,
-    s.outside > 0 ? `${s.outside} outside the track` : null,
-    s.gap > 0 ? `${s.gap} across a gap` : null,
+    s.noTime > 0 ? t("{count} no capture time", { count: s.noTime }) : null,
+    s.outside > 0 ? t("{count} outside the track", { count: s.outside }) : null,
+    s.gap > 0 ? t("{count} across a gap", { count: s.gap }) : null,
   ].filter((r): r is string => r !== null);
-  const base = `${s.matched} matched · ${s.unmatched} unmatched${reasons.length ? ` (${reasons.join(", ")})` : ""}`;
-  return skipped > 0 ? `${base} · ${skipped} skipped (already located)` : base;
+  const counts = { matched: s.matched, unmatched: s.unmatched };
+  const base =
+    reasons.length > 0
+      ? t("{matched} matched · {unmatched} unmatched ({reasons})", { ...counts, reasons: reasons.reduce((list, item) => t("{list}, {item}", { list, item })) })
+      : t("{matched} matched · {unmatched} unmatched", counts);
+  return skipped > 0 ? t("{summary} · {count} skipped (already located)", { summary: base, count: skipped }) : base;
 }
 
 export function trackSpan(start: number, end: number): string {
@@ -68,6 +77,7 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
+  const t = api.i18n.useT();
   const { Button, Toggle, NumberInput, TextInput, Field, Section, Stack, Row, Text } = ui;
 
   const offsetSeconds = parseOffset(offsetText);
@@ -92,11 +102,11 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
     try {
       r = parseGpx(await readFile(file));
     } catch {
-      setMessage(`Could not read ${file.name}.`);
+      setMessage(t("Could not read {name}.", { name: file.name }));
       return;
     }
     if (!r.ok) {
-      setMessage(r.reason === "invalid-xml" ? `${file.name} is not a GPX file.` : `No timed track points in ${file.name}.`);
+      setMessage(r.reason === "invalid-xml" ? t("{name} is not a GPX file.", { name: file.name }) : t("No timed track points in {name}.", { name: file.name }));
       return;
     }
     loadTrack(r.track, file.name);
@@ -110,7 +120,7 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
       const placements = matches.flatMap((m) => (m.fix ? [{ id: m.id, fix: m.fix }] : []));
       const n = await applyPlacements(placements, trackLabel(placements.length), catalogDeps());
       writeSavedOffset(offsetSeconds);
-      setMessage(`Tagged ${plural(n, "photo", "photos")}.`);
+      setMessage(t("Tagged {count} photos.", { count: n }));
     } catch (err) {
       setMessage(errorText(err));
     } finally {
@@ -133,10 +143,10 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
   return (
     <Stack gap={10} style={{ padding: 8 }}>
       <Section
-        title="Track file"
+        title={t("Track file")}
         right={
-          <Button size="sm" title="Import a .gpx file recorded while you shot" onClick={() => fileRef.current?.click()}>
-            Import track…
+          <Button size="sm" title={t("Import a .gpx file recorded while you shot")} onClick={() => fileRef.current?.click()}>
+            {t("Import track…")}
           </Button>
         }
       >
@@ -144,14 +154,14 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
           ref={fileRef}
           type="file"
           accept=".gpx,application/gpx+xml"
-          aria-label="Import track"
+          aria-label={t("Import track")}
           style={{ display: "none" }}
           onChange={(e) => void onPick(e)}
         />
         {track ? (
           <Stack gap={6}>
             <Text tone="secondary">
-              {track.name ?? trackFile} · {plural(track.pointCount, "point", "points")} · {trackSpan(track.start, track.end)}
+              {t("{name} · {count} points · {span}", { name: track.name ?? trackFile ?? "", count: track.pointCount, span: trackSpan(track.start, track.end) })}
             </Text>
             <Row gap={6}>
               <Button
@@ -162,47 +172,47 @@ export function TrackPanel({ readFile = (f) => f.text() }: TrackPanelProps) {
                   setMessage(null);
                 }}
               >
-                Clear
+                {t("Clear")}
               </Button>
             </Row>
           </Stack>
         ) : (
-          <Text tone="muted">No track loaded.</Text>
+          <Text tone="muted">{t("No track loaded.")}</Text>
         )}
       </Section>
 
-      <Section title="Match by time">
-        <Field label="Camera clock offset">
+      <Section title={t("Match by time")}>
+        <Field label={t("Camera clock offset")}>
           <TextInput
             value={offsetText}
             onChange={setOffsetText}
             placeholder="±h:mm:ss"
-            title="Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00."
-            aria-label="Camera clock offset"
+            title={t("Added to each photo's capture time: the camera clock's error, plus the time-zone difference if the camera was set to another zone than this computer. A camera 5 minutes slow needs +0:05:00.")}
+            aria-label={t("Camera clock offset")}
           />
-          {offsetSeconds === null && <Text tone="secondary">Offset must be ±h:mm:ss.</Text>}
+          {offsetSeconds === null && <Text tone="secondary">{t("Offset must be ±h:mm:ss.")}</Text>}
         </Field>
-        <Field label="Gap limit (minutes)">
+        <Field label={t("Gap limit (minutes)")}>
           <NumberInput
             value={maxGap}
             min={1}
             max={120}
             step={1}
             onChange={writeMaxGap}
-            title="Photos are not placed between two track points further apart than this."
-            aria-label="Gap limit"
+            title={t("Photos are not placed between two track points further apart than this.")}
+            aria-label={t("Gap limit")}
           />
         </Field>
-        <Toggle checked={overwrite} onChange={setOverwrite} label="Overwrite existing locations" ariaLabel="Overwrite existing locations" />
-        <Text tone="secondary">{targetsText(selected.length, untagged.length)}</Text>
-        {track && offsetSeconds !== null && <Text tone="secondary">{previewText(summary, skipped)}</Text>}
+        <Toggle checked={overwrite} onChange={setOverwrite} label={t("Overwrite existing locations")} ariaLabel={t("Overwrite existing locations")} />
+        <Text tone="secondary">{targetsText(selected.length, untagged.length, t)}</Text>
+        {track && offsetSeconds !== null && <Text tone="secondary">{previewText(summary, skipped, t)}</Text>}
         <Row gap={6}>
           <Button size="sm" variant="primary" disabled={!track || offsetSeconds === null || summary.matched === 0 || busy} onClick={() => void apply()}>
-            Apply
+            {t("Apply")}
           </Button>
           {top && (
-            <Button size="sm" disabled={busy} title="Restore the locations these photos had before" onClick={() => void undoApply()}>
-              {top.label}
+            <Button size="sm" disabled={busy} title={t("Restore the locations these photos had before")} onClick={() => void undoApply()}>
+              {t("Undo tagging {count} photos from the track", { count: top.previous.size })}
             </Button>
           )}
         </Row>

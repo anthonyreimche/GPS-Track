@@ -34,10 +34,17 @@ and Map work without each other. They meet through core's shared variables:
 - GPS Track writes its track into `map.overlays` under the key `gps-track`, and removes it on *Clear* or when the extension is disabled.
 - GPS Track leaves Map's *Filter Library to map view* filter (`map.in-view`) out when it looks for untagged photos, because that filter hides every photo without a location.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel and Preferences ▸ GPS Track
+follow Safelight's language: English, French, German, Simplified Chinese and
+Traditional Chinese. The translations are in `locales/`, keyed by the English
+text.
+
 ## Install
 
-Install from the SafeLight **Extensions** window. Needs SafeLight 3.2.9 or
-later (the kit's Text, which grows with Larger text). Build from source with
+Install from the SafeLight **Extensions** window. Needs SafeLight 3.2.11 or
+later (its language support, and the kit's Text, which grows with Larger text). Build from source with
 `npm install && npm run build`, which outputs `dist/index.js`.
 
 ## Tests

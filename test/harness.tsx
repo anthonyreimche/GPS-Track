@@ -30,6 +30,20 @@ import type {
 } from "../src/safelight";
 import { act } from "@testing-library/react";
 import { createFakeVariables, type FakeVariables } from "./fake-variables";
+import english from "../locales/en.json";
+
+/** A plural message: one text per plural category, picked by `count`. */
+export type Message = string | ({ other: string } & Partial<Record<Intl.LDMLPluralRule, string>>);
+
+/** Fills `{name}` placeholders and picks a plural form the way core does. */
+function format(message: Message, values: Readonly<Record<string, string | number>> | undefined, language: string): string {
+  const count = values?.count;
+  const text =
+    typeof message === "string"
+      ? message
+      : (typeof count === "number" ? message[new Intl.PluralRules(language).select(count)] : undefined) ?? message.other;
+  return text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+}
 
 export function photo(over: Partial<CatalogPhoto> & { id: string }): CatalogPhoto {
   return {
@@ -170,6 +184,8 @@ export interface Harness {
   theme: AppStore<ActiveIdState>;
   contextMenus: string[];
   variables: FakeVariables;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
 type FakeCatalogState = Pick<
@@ -192,6 +208,7 @@ type FakeApi = Pick<
   | "registerSlot"
   | "settings"
   | "variables"
+  | "i18n"
 > & {
   ui: FakeUi;
   components: Pick<SafelightAPI["components"], "Thumbnail">;
@@ -200,8 +217,18 @@ type FakeApi = Pick<
   catalog: Pick<SafelightAPI["catalog"], "useVisiblePhotos" | "usePhotoActions" | "useCullingShortcuts" | "requestThumbnail">;
 };
 
-export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeVariables; extensionId?: string } = {}): Harness {
+/** `messages`: the language's table; English reads en.json's plural forms. */
+export function createHarness(
+  opts: { photos?: CatalogPhoto[]; variables?: FakeVariables; extensionId?: string; language?: string; messages?: Record<string, Message> } = {},
+): Harness {
   const variables = opts.variables ?? createFakeVariables();
+  const language = opts.language ?? "en";
+  const messages: Record<string, Message> = opts.messages ?? english;
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return format(messages[key] ?? key, values, language);
+  };
   const h = {
     modules: [] as ModuleContribution[],
     panels: [] as PanelContribution[],
@@ -314,6 +341,7 @@ export function createHarness(opts: { photos?: CatalogPhoto[]; variables?: FakeV
       requestThumbnail: (id) => void h.requested.push(id),
     },
     variables: variables.forExtension(opts.extensionId ?? "gps-track"),
+    i18n: { t, useT: () => t, language: () => language, useLanguage: () => language, onChange: () => () => {} },
   };
-  return { ...h, api: fake as unknown as SafelightAPI, variables, catalog, theme };
+  return { ...h, api: fake as unknown as SafelightAPI, variables, catalog, theme, asked };
 }
